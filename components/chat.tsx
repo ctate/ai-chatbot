@@ -20,6 +20,7 @@ import {
 import { useArtifactSelector } from "@/hooks/use-artifact";
 import { useAutoResume } from "@/hooks/use-auto-resume";
 import { useChatVisibility } from "@/hooks/use-chat-visibility";
+import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import type { Vote } from "@/lib/db/schema";
 import { ChatSDKError } from "@/lib/errors";
 import type { Attachment, ChatMessage } from "@/lib/types";
@@ -27,6 +28,7 @@ import type { AppUsage } from "@/lib/usage";
 import { fetcher, fetchWithErrorHandlers, generateUUID } from "@/lib/utils";
 import { Artifact } from "./artifact";
 import { useDataStream } from "./data-stream-provider";
+import { KeyboardShortcutsHelp } from "./keyboard-shortcuts-help";
 import { Messages } from "./messages";
 import { MultimodalInput } from "./multimodal-input";
 import { getChatHistoryPaginationKey } from "./sidebar-history";
@@ -146,6 +148,7 @@ export function Chat({
 
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const isArtifactVisible = useArtifactSelector((state) => state.isVisible);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
 
   useAutoResume({
     autoResume,
@@ -153,6 +156,41 @@ export function Chat({
     resumeStream,
     setMessages,
   });
+
+  // Keyboard shortcuts
+  useKeyboardShortcuts([
+    {
+      key: "k",
+      metaKey: true,
+      description: "Focus input",
+      action: () => {
+        const textarea = document.querySelector(
+          '[data-testid="multimodal-input"]'
+        ) as HTMLTextAreaElement;
+        textarea?.focus();
+      },
+    },
+    {
+      key: "Escape",
+      description: "Stop generation",
+      action: () => {
+        if (status === "submitted") {
+          stop();
+        }
+      },
+    },
+    {
+      key: "/",
+      metaKey: true,
+      description: "Toggle sidebar",
+      action: () => {
+        const sidebarToggle = document.querySelector(
+          '[data-testid="sidebar-toggle-button"]'
+        ) as HTMLButtonElement;
+        sidebarToggle?.click();
+      },
+    },
+  ]);
 
   return (
     <>
@@ -214,6 +252,8 @@ export function Chat({
         stop={stop}
         votes={votes}
       />
+
+      <KeyboardShortcutsHelp />
 
       <AlertDialog
         onOpenChange={setShowCreditCardAlert}
